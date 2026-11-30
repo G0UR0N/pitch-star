@@ -75,6 +75,9 @@ for k, (f, ed) in newest.items():
         elif same:
             meta["lyrics"] = ed["lyrics"]  # same words, maybe re-timed with tap-sync
             say("   lyrics: timing updated")
+    if "breaths" in ed:  # 💨 Breathe markers (2026-11-29); [] = all removed
+        meta["breaths"] = ed["breaths"]
+        say(f"   breathe markers: {len(ed['breaths'])}")
     for key in ("name", "group"):
         if key in ed:
             meta[key] = ed[key]

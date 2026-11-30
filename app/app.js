@@ -1,8 +1,8 @@
 // ?v= stamps are rewritten by publish.ps1 so every publish loads fresh files past GitHub's CDN cache
-import { readZip, writeZip } from './zip.js?v=202611252308';
-import * as db from './db.js?v=202611252308';
-import { detectPitch } from './pitch.js?v=202611252308';
-import { framesToNotes, placeOctave, toPhrases, noteRange } from './melody.js?v=202611252308';
+import { readZip, writeZip } from './zip.js?v=202611292010';
+import * as db from './db.js?v=202611292010';
+import { detectPitch } from './pitch.js?v=202611292010';
+import { framesToNotes, placeOctave, toPhrases, noteRange } from './melody.js?v=202611292010';
 
 const $ = s => document.querySelector(s);
 const NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
@@ -213,6 +213,7 @@ async function saveEdits(id) {
     name: m.name, group: m.group,
     lyrics: m.lyrics?.length ? m.lyrics : undefined,
     lyricsManual: m.lyricsCheck?.source === 'manual' || undefined,
+    breaths: m.breaths, // 💨 markers ([] = all removed)
   };
   const name = `${id}.edits.txt`;
   const file = new File([JSON.stringify(ed)], name, { type: 'text/plain' });
@@ -847,6 +848,26 @@ $('#edDel').onclick = () => {
   edSelect(Math.min(at, S.notes.length - 1));
   toast(list.length > 1 ? `${list.length} notes deleted (↶ undo brings them back)` : 'Note deleted');
 };
+// 💨 Breathe markers (user, 2026-11-29: "add a feature that allows me to add "Breathe" markers").
+// The button puts one at the white line; on (within 0.3 s of) an existing one it removes it.
+// Kept in meta.breaths (song seconds), saved with ☁️ / ⤓, merged into the Drive pack by merge_edits.py.
+const BREATH_NEAR = 0.3;
+$('#edBreath').onclick = () => {
+  if (!S?.edit) return;
+  const t = +songTime().toFixed(2), b = [...(S.meta.breaths || [])];
+  const k = b.findIndex(x => Math.abs(x - t) < BREATH_NEAR);
+  if (k >= 0) b.splice(k, 1); else b.push(t);
+  b.sort((p, q) => p - q);
+  S.meta = { ...S.meta, breaths: b };
+  toast(k >= 0 ? 'Breathe marker removed' : `💨 Breathe at ${fmtTenth(t)}`);
+  const id = S.song.id;
+  (async () => {
+    const song = await db.getSong(id);
+    song.meta = { ...song.meta, breaths: b, editedAt: Date.now() };
+    await db.putSong(song);
+    if (S?.song.id === id) S.meta = { ...S.meta, editedAt: song.meta.editedAt };
+  })();
+};
 // ---------- drag notes with the mouse or a finger (user, 2026-11-24: "let me grab either edge of the
 // marker to shrink/expand from that end as I need ... grab near the middle of the marker and move it
 // around with my mouse"; the ▲▼◀▶ and shorter/longer buttons went). Middle: move in time and pitch
@@ -1040,6 +1061,10 @@ function scoreFrame(ts, midi) {
   const n = S.notes[i];
   if (ts - n.t < Math.min(0.06, n.d * 0.3)) return; // onset grace
   const st = S.stats[i], tol = TOL[settings.difficulty];
+  // near a 💨 Breathe marker only a good frame counts; silence or a miss there costs nothing
+  // (user, 2026-11-29: "also make the scoring not critical near breathe markers")
+  if (S.meta.breaths?.some(b => Math.abs(ts - b) < BREATH_GRACE) &&
+      (midi == null || Math.abs(foldCents(midi, n.p)) > tol)) return;
   st.tot++;
   if (midi != null) {
     const e = foldCents(midi, n.p);
@@ -1058,6 +1083,7 @@ function scoreFrame(ts, midi) {
   } else st.lastE = null;
 }
 const QUICK = 0.4;
+const BREATH_GRACE = 0.4; // seconds either side of a 💨 marker
 
 function judge(ts) {
   while (S.ji < S.notes.length && S.notes[S.ji].t + S.notes[S.ji].d < ts) {
@@ -1176,6 +1202,18 @@ function draw(t, ts) {
       if (n.t > t1 || n.t + n.d < t0) continue;
       roundRect(x(n.t), y(n.p) - bh / 2, Math.max(2, n.d * pps - 2 * dpr), bh, bh / 2, css('--accent'));
     }
+  }
+  // 💨 Breathe markers: a dashed blue line from top to bottom with the word at the top
+  if (S.meta.breaths?.length) {
+    g.save(); g.strokeStyle = '#7fd0ff'; g.lineWidth = 2 * dpr; g.setLineDash([6 * dpr, 5 * dpr]);
+    g.fillStyle = '#7fd0ff'; g.font = `bold ${13 * dpr}px system-ui`; g.textAlign = 'center'; g.textBaseline = 'top';
+    for (const b of S.meta.breaths) {
+      if (b < t0 - 1 || b > t1 + 1) continue;
+      const bx = x(b);
+      g.beginPath(); g.moveTo(bx, 20 * dpr); g.lineTo(bx, H); g.stroke();
+      g.fillText('💨 Breathe', bx, 3 * dpr);
+    }
+    g.restore();
   }
   // now line
   g.fillStyle = '#ffffff88'; g.fillRect(nowX - dpr, 0, 2 * dpr, H);
@@ -1858,7 +1896,7 @@ function releaseWake() { wake?.release().catch(() => {}); wake = null; }
 // ---------- boot ----------
 // (the Fire tablet app, user agent "PitchStarApp", carries its own files: no service worker there)
 if ('serviceWorker' in navigator && location.protocol === 'https:' && !navigator.userAgent.includes('PitchStarApp')) {
-  navigator.serviceWorker.register('sw.js?v=202611252308', { updateViaCache: 'none' });
+  navigator.serviceWorker.register('sw.js?v=202611292010', { updateViaCache: 'none' });
   // new version installed -> reload once, but never in the middle of a song
   const hadController = !!navigator.serviceWorker.controller;
   navigator.serviceWorker.addEventListener('controllerchange', () => {

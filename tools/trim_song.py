@@ -47,6 +47,8 @@ def trim_pack(meta, audio, start, end):
     if meta.get("check"):  # the check singer's tune (check_notes.py) moves with the audio too
         meta["check"] = {**meta["check"], "notes": [
             {**c, "t": round(c["t"] - start, 3)} for c in meta["check"]["notes"] if start <= c["t"] < end]}
+    if meta.get("breaths"):  # 💨 Breathe markers move with the audio too
+        meta["breaths"] = [round(b - start, 2) for b in meta["breaths"] if start <= b < end]
     meta.pop("fullDuration", None)
     if start:
         meta["trimmedStart"] = round(meta.get("trimmedStart", 0) + start, 2)  # seconds cut from the original

@@ -85,6 +85,12 @@ Tools live in `%USERPROFILE%\PitchScoreGameTools` (Python env, ffmpeg, uv). Not 
     - A quick double-click (within 0.45 s, same spot) drops a 0.5 s note there.
     - Tap ＋ add again, or press Esc, to cancel. ↶ undo removes a note.
   - 🗑 deletes it.
+  - **💨 breathe** (user, 2026-11-29: "add a feature that allows me to add "Breathe" markers" / "also make the scoring not critical near breathe markers"):
+    - The button puts a Breathe marker at the white line. Pressing it on a marker (within 0.3 s) removes it.
+    - The marker is a dashed blue line labelled "💨 Breathe", shown while playing and practising too.
+    - Scoring within 0.4 s either side of a marker counts only good frames, so silence or a miss there costs nothing.
+    - The markers are saved in `meta.breaths` (song seconds) and travel with ☁️ / ⤓. `merge_edits.py` merges them into the Drive pack, and trimming shifts them.
+    - Undo does not cover markers; press 💨 on the marker again to remove it.
   - **Several notes at once** (user, 2026-11-24: "let me select multiple pitch markers for mass shifting options"):
     - **☐ select many**: each tap adds or removes a note. In that mode › adds the next note and ‹ drops the last one.
     - **▭ all in view** picks every note on screen.

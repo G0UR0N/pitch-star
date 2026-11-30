@@ -1,8 +1,8 @@
 // ?v= stamps are rewritten by publish.ps1 so every publish loads fresh files past GitHub's CDN cache
-import { readZip, writeZip } from './zip.js?v=202611292010';
-import * as db from './db.js?v=202611292010';
-import { detectPitch } from './pitch.js?v=202611292010';
-import { framesToNotes, placeOctave, toPhrases, noteRange } from './melody.js?v=202611292010';
+import { readZip, writeZip } from './zip.js?v=202611292020';
+import * as db from './db.js?v=202611292020';
+import { detectPitch } from './pitch.js?v=202611292020';
+import { framesToNotes, placeOctave, toPhrases, noteRange } from './melody.js?v=202611292020';
 
 const $ = s => document.querySelector(s);
 const NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
@@ -857,9 +857,12 @@ $('#edBreath').onclick = () => {
   const t = +songTime().toFixed(2), b = [...(S.meta.breaths || [])];
   const k = b.findIndex(x => Math.abs(x - t) < BREATH_NEAR);
   if (k >= 0) b.splice(k, 1); else b.push(t);
+  saveBreaths(b);
+  toast(k >= 0 ? 'Breathe marker removed' : `💨 Breathe at ${fmtTenth(t)}`);
+};
+function saveBreaths(b) {
   b.sort((p, q) => p - q);
   S.meta = { ...S.meta, breaths: b };
-  toast(k >= 0 ? 'Breathe marker removed' : `💨 Breathe at ${fmtTenth(t)}`);
   const id = S.song.id;
   (async () => {
     const song = await db.getSong(id);
@@ -867,7 +870,19 @@ $('#edBreath').onclick = () => {
     await db.putSong(song);
     if (S?.song.id === id) S.meta = { ...S.meta, editedAt: song.meta.editedAt };
   })();
-};
+}
+// Drag a marker left / right (user, 2026-11-29: "make the breathe markers draggable"). Grab its
+// "💨 Breathe" label at the top, or the dashed line itself where no note is in the way.
+function breathAt(px, py) {
+  const { t, pps, nowX, dpr } = S.geo;
+  let best = -1, bd = Infinity;
+  (S.meta.breaths || []).forEach((b, k) => {
+    const dx = Math.abs(px - (nowX + (b - t) * pps));
+    const ok = py < 24 * dpr ? dx < 40 * dpr : dx < 8 * dpr;
+    if (ok && dx < bd) { bd = dx; best = k; }
+  });
+  return best;
+}
 // ---------- drag notes with the mouse or a finger (user, 2026-11-24: "let me grab either edge of the
 // marker to shrink/expand from that end as I need ... grab near the middle of the marker and move it
 // around with my mouse"; the ▲▼◀▶ and shorter/longer buttons went). Middle: move in time and pitch
@@ -904,14 +919,37 @@ cv.addEventListener('pointerdown', e => {
   const pan = { px, py, pan: true, t0: songTime(), id: e.pointerId, started: false };
   if (mouse && e.button === 2) { S.drag = { ...pan, right: true }; return; }
   if (e.button > 0) return;
-  const hit = noteAt(px, py);
+  const hit = noteAt(px, py), bk = breathAt(px, py);
+  if (bk >= 0 && (!hit || py < 24 * S.geo.dpr)) {
+    S.drag = { px, py, breath: bk, b0: S.meta.breaths[bk], id: e.pointerId, started: false };
+    return;
+  }
   if (hit) S.drag = { px, py, m0: S.geo.m(py), hit, n: S.notes[hit.i], id: e.pointerId, started: false };
   else if (!mouse) S.drag = pan;
 });
 cv.addEventListener('pointermove', e => {
   if (!S?.edit || !S.geo || S.placing) return;
   const { px, py } = canvasPoint(e), D = S.drag;
-  if (!D) { if (e.pointerType === 'mouse') cv.style.cursor = CURSOR[noteAt(px, py)?.zone] || ''; return; }
+  if (!D) {
+    if (e.pointerType === 'mouse') {
+      const hit = noteAt(px, py), bk = breathAt(px, py);
+      cv.style.cursor = bk >= 0 && (!hit || py < 24 * S.geo.dpr) ? 'ew-resize' : CURSOR[hit?.zone] || '';
+    }
+    return;
+  }
+  if (D.breath != null) {
+    if (!D.started) {
+      if (Math.abs(px - D.px) < 5 * S.geo.dpr) return; // still a tap
+      D.started = true; if (S.running) pause();
+      try { cv.setPointerCapture(D.id); } catch {}
+      cv.style.cursor = 'ew-resize';
+    }
+    const b = [...S.meta.breaths];
+    b[D.breath] = +Math.min(S.meta.duration, Math.max(0, D.b0 + (px - D.px) / S.geo.pps)).toFixed(2);
+    S.meta = { ...S.meta, breaths: b }; // drawn live; sorted and saved on release
+    $('#edInfo').textContent = `💨 Breathe at ${fmtTenth(b[D.breath])}`;
+    return;
+  }
   if (D.pan) {
     if (!D.started) {
       if (Math.abs(px - D.px) < 5 * S.geo.dpr) return; // still a tap
@@ -950,6 +988,7 @@ function endDrag() {
   if (!D.started) return; // a tap: the click handler picks the note
   if (!D.right) S.dragged = true; // swallow the click that follows (a right-button drag makes none)
   if (D.pan) { cv.style.cursor = ''; return; }
+  if (D.breath != null) { saveBreaths([...S.meta.breaths]); cv.style.cursor = ''; return; }
   for (const o of D.orig) { S.lo = Math.min(S.lo, o.n.p - 2); S.hi = Math.max(S.hi, o.n.p + 2); }
   edChanged(); S.sel = S.notes.indexOf(D.n); edShow();
   cv.style.cursor = '';
@@ -1896,7 +1935,7 @@ function releaseWake() { wake?.release().catch(() => {}); wake = null; }
 // ---------- boot ----------
 // (the Fire tablet app, user agent "PitchStarApp", carries its own files: no service worker there)
 if ('serviceWorker' in navigator && location.protocol === 'https:' && !navigator.userAgent.includes('PitchStarApp')) {
-  navigator.serviceWorker.register('sw.js?v=202611292010', { updateViaCache: 'none' });
+  navigator.serviceWorker.register('sw.js?v=202611292020', { updateViaCache: 'none' });
   // new version installed -> reload once, but never in the middle of a song
   const hadController = !!navigator.serviceWorker.controller;
   navigator.serviceWorker.addEventListener('controllerchange', () => {

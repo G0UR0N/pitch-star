@@ -9,7 +9,7 @@
 <link rel="icon" href="icon.svg">
 <link rel="apple-touch-icon" href="icon-192.png">
 <title>Pitch Star</title>
-<link rel="stylesheet" href="style.css?v=202612072109">
+<link rel="stylesheet" href="style.css?v=202612072116">
 </head>
 <body>
 
@@ -78,12 +78,20 @@
       <span id="edFlagInfo" class="hint"></span>
     </div>
   </div>
+  <div id="clipPanel" class="practice editPanel" hidden>
+    <button id="clipStart" class="btn small" title="The song starts at the white line">⏮ Start here</button>
+    <button id="clipEnd" class="btn small" title="The song ends at the white line">⏭ End here</button>
+    <button id="clipAll" class="btn small" title="Play the whole song again">↔ Whole song</button>
+    <span id="clipInfo" class="hint"></span>
+    <button id="clipDone" class="btn small primary">✓ Done</button>
+  </div>
   <footer class="controls">
     <button id="btnPlay" class="btn primary">▶ Start</button>
     <button id="btnBack10" class="btn small" title="Back 10 seconds">⏪ 10s</button>
     <button id="btnFwd10" class="btn small" title="Forward 10 seconds">⏩ 10s</button>
     <button id="btnEdit" class="btn small" title="Fix the target notes">✎ Edit notes</button>
     <button id="btnPracticeHere" class="btn small" title="Practice the section playing now, slow first">🐢 Practice here</button>
+    <button id="btnClip" class="btn small" title="Move where the song starts and ends (nothing is deleted)">✂️ Start / End</button>
     <label class="ctl">Guide voice <input id="guideVol" type="range" min="0" max="1" step="0.05" value="0.3"></label>
     <label class="ctl tog"><input id="melodyTog" type="checkbox"> Hear notes</label>
     <label class="ctl tog"><input id="lyricsTog" type="checkbox"> Lyrics</label>
@@ -181,6 +189,6 @@
 </dialog>
 
 <div id="toast" class="toast" hidden></div>
-<script type="module" src="app.js?v=202612072109"></script>
+<script type="module" src="app.js?v=202612072116"></script>
 </body>
 </html>

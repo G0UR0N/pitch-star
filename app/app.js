@@ -1,8 +1,8 @@
 // ?v= stamps are rewritten by publish.ps1 so every publish loads fresh files past GitHub's CDN cache
-import { readZip, writeZip } from './zip.js?v=202612072109';
-import * as db from './db.js?v=202612072109';
-import { detectPitch } from './pitch.js?v=202612072109';
-import { framesToNotes, placeOctave, toPhrases, noteRange } from './melody.js?v=202612072109';
+import { readZip, writeZip } from './zip.js?v=202612072116';
+import * as db from './db.js?v=202612072116';
+import { detectPitch } from './pitch.js?v=202612072116';
+import { framesToNotes, placeOctave, toPhrases, noteRange } from './melody.js?v=202612072116';
 
 const $ = s => document.querySelector(s);
 const NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
@@ -207,7 +207,10 @@ async function saveEdits(id) {
   const s = await db.getSong(id), m = s.meta;
   const ed = {
     type: 'pitchstar-edits', version: 1, song: id, title: s.title, saved: new Date().toISOString(), editedAt: m.editedAt,
-    notes: m.edited ? m.notes : undefined,
+    // clipV 2 (2026-12-07): start / end are movable and nothing is cut. A song that ever had them set
+    // sends its notes plus the kept whole, and merge_edits.py no longer cuts the audio.
+    clipV: m.fullDuration ? 2 : undefined, edited: m.edited || undefined, fullDuration: m.fullDuration, fullNotes: m.fullNotes, fullLyrics: m.fullLyrics,
+    notes: m.edited || m.fullDuration ? m.notes : undefined,
     start: m.start || undefined,
     end: m.fullDuration && m.duration < m.fullDuration - 0.5 ? m.duration : undefined,
     name: m.name, group: m.group,
@@ -370,7 +373,9 @@ async function openSong(id, opts = {}) {
   const gB = ctx.createGain(), gV = ctx.createGain();
   const nB = ctx.createMediaElementSource(backing), nV = ctx.createMediaElementSource(vocals);
   nB.connect(gB).connect(OUT); nV.connect(gV).connect(OUT);
-  const m = song.meta;
+  // ✂️ view (opts.whole): the whole song on screen, for moving the start / end. Shown only; not saved.
+  const clip = opts.whole ? { a: song.meta.start || 0, b: song.meta.duration } : null;
+  const m = (clip && applyClip(song.meta, 0, song.meta.fullDuration ?? song.meta.duration)) || song.meta;
   // an instrumental's guide track is a tone render of the OLD notes; mute it once the melody was re-recorded
   const guideStale = m.edited && m.kind === 'instrumental';
   gV.gain.value = guideStale ? 0 : settings.guide;
@@ -381,6 +386,7 @@ async function openSong(id, opts = {}) {
     lo: Math.min(...m.notes.map(n => n.p), m.range[0]) - 2, hi: Math.max(...m.notes.map(n => n.p), m.range[1]) + 2, rate: 1, trail: [], pops: [], running: false,
     mode: 'song', queue: [], qi: 0, attempts: [], passes: 0, guideStale,
   };
+  S.clip = clip;
   S.trace = traceFor(song);
   S.flags = checkFlags();
   $('#edCheckRow').hidden = !m.check?.notes?.length;
@@ -399,9 +405,14 @@ async function openSong(id, opts = {}) {
   if (opts.sync) startSync();
   else if (opts.record) startRecord();
   else if (opts.practice) startPractice(opts.practice);
-  else { S.mode = 'song'; $('#practicePanel').hidden = true; $('#playSub').textContent = m.lyricsCheck?.stale ? 'Full song · no lyrics until re-added from Drive' : 'Full song'; seek(m.start || 0); }
+  else { S.mode = 'song'; $('#practicePanel').hidden = true; $('#playSub').textContent = m.lyricsCheck?.stale ? 'Full song · no lyrics until re-added from Drive' : 'Full song'; seek(Math.min(m.duration - 0.2, Math.max(m.start || 0, opts.at ?? 0))); }
+  if (S.mode !== 'song') S.clip = null;
+  if (S.clip) { $('#playSub').textContent = 'Set where the song starts and ends'; clipShow(); }
   $('#editPanel').hidden = true;
-  $('#btnEdit').hidden = $('#btnPracticeHere').hidden = S.mode !== 'song';
+  $('#clipPanel').hidden = !S.clip;
+  $('#btnClip').hidden = S.mode !== 'song';
+  $('#btnClip').classList.toggle('primary', !!S.clip);
+  $('#btnEdit').hidden = $('#btnPracticeHere').hidden = S.mode !== 'song' || !!S.clip; // no note edits in the ✂️ view
   $('#btnBack10').hidden = $('#btnFwd10').hidden = S.mode === 'sync' || S.mode === 'record';
   show('play'); resize();
   requestAnimationFrame(tick);
@@ -1189,6 +1200,18 @@ function draw(t, ts) {
     g.fillRect(0, 0, Math.max(0, x(S.loop.t0)), H);
     g.fillRect(x(S.loop.t1), 0, W, H);
   }
+  // ✂️ view: the part that doesn't play is shaded, with a line and label at the start and the end
+  if (S.clip) {
+    const xa = x(S.clip.a), xb = x(S.clip.b);
+    g.fillStyle = '#00000088';
+    if (xa > 0) g.fillRect(0, 0, xa, H);
+    if (xb < W) g.fillRect(Math.max(0, xb), 0, W, H);
+    g.fillStyle = '#ffd166'; g.font = `bold ${13 * dpr}px system-ui`; g.textBaseline = 'top';
+    g.fillRect(xa - dpr, 0, 2 * dpr, H); g.fillRect(xb - dpr, 0, 2 * dpr, H);
+    g.textAlign = 'left'; g.fillText('Start', xa + 5 * dpr, H - 20 * dpr);
+    g.textAlign = 'right'; g.fillText('End', xb - 5 * dpr, H - 20 * dpr);
+    g.textAlign = 'start'; g.textBaseline = 'middle';
+  }
   // notes
   const t0 = t - nowX / pps, t1 = t + (W - nowX) / pps;
   for (let i = Math.max(0, S.ni - 40); i < S.notes.length; i++) {
@@ -1554,29 +1577,80 @@ $('#btnRecKeep').onclick = async () => {
 // (start: user, 2026-11-23: "I would like the option to trim off slow starts from songs as well")
 // The audio isn't cut: the song plays from meta.start and stops at meta.duration; notes,
 // sections and lyrics outside that stretch are dropped. Times stay song times.
+// Movable start / end (user, 2026-12-07: "I want that to be dynamic so I can move it wherever I want
+// at any given moment. Right now it seems to cut out the rest of the song"). Nothing is thrown away
+// any more: the notes and lyrics of the whole song are kept in meta.fullNotes / meta.fullLyrics while
+// a start or end is set, and meta.notes / meta.lyrics hold just the stretch that plays. Setting new
+// times (earlier or later, either end) rebuilds the stretch from the kept whole; 0 - full length
+// gives the whole song back. Returns the new meta, or null when no singing is left in the stretch.
+function applyClip(meta, start, end) {
+  const full = meta.fullDuration ?? meta.duration, os = meta.start || 0, oe = meta.duration;
+  start = Math.max(0, start); end = Math.min(full, end);
+  const kept = meta.fullNotes || [];
+  // the whole song = the kept notes outside the old stretch + the stretch as it is now (maybe edited).
+  // A note the old end had shortened gets its kept length back.
+  const allN = [...kept.filter(n => n.t < os || n.t >= oe),
+    ...meta.notes.map(n => (Math.abs(n.t + n.d - oe) < 0.002 && kept.find(k => k.t === n.t && k.p === n.p && k.d > n.d)) || n)]
+    .sort((a, b) => a.t - b.t);
+  const allL = meta.fullLyrics
+    ? [...meta.fullLyrics.filter(l => l.t != null && (l.t < os - 1 || l.t >= oe)), ...(meta.lyrics || [])].sort((a, b) => (a.t ?? 0) - (b.t ?? 0))
+    : (meta.lyrics || []);
+  const whole = start < 0.05 && end > full - 0.05;
+  const notes = whole ? allN : allN.filter(n => n.t >= start && n.t < end)
+    .map(n => (n.t + n.d > end ? { ...n, d: +(end - n.t).toFixed(3) } : n)).filter(n => n.d >= 0.08);
+  if (!notes.length) return null;
+  return { ...meta, editedAt: Date.now(), fullDuration: full,
+    start: whole || !start ? undefined : start, duration: whole ? full : end,
+    notes, phrases: toPhrases(notes), range: noteRange(notes),
+    lyrics: whole ? allL : allL.filter(l => l.t == null || (l.t >= start - 1 && l.t < end)),
+    fullNotes: whole ? undefined : allN, fullLyrics: whole ? undefined : allL };
+}
 async function trimSong(id) {
-  const s = await db.getSong(id), st = s.meta.start || 0;
-  const sing = s.meta.notes[0]?.t ?? 0; // first sung note
-  const v = prompt(`Trim "${songName(s)}": start - end (m:ss - m:ss).\n` +
-    `Singing starts at ${fmtTime(sing)}. To skip a slow start, try ${fmtTime(Math.max(0, sing - 3))} as the start.`,
+  const s = await db.getSong(id), st = s.meta.start || 0, full = s.meta.fullDuration ?? s.meta.duration;
+  const sing = (s.meta.fullNotes || s.meta.notes)[0]?.t ?? 0; // first sung note
+  const v = prompt(`"${songName(s)}" is ${fmtTime(full)} long. Play which part? start - end (m:ss - m:ss).\n` +
+    `Singing starts at ${fmtTime(sing)}. Nothing is deleted: change it again any time, or type 0:00 - ${fmtTime(full)} for the whole song.`,
     `${fmtTime(st)} - ${fmtTime(s.meta.duration)}`);
   if (!v) return;
   const tm = '(\\d+):(\\d{1,2})';
   const m = v.trim().match(new RegExp(`^(?:${tm}\\s*-\\s*)?${tm}$`));
   if (!m) { toast('Use start - end, like 0:12 - 3:18'); return; }
-  const start = m[1] != null ? +m[1] * 60 + +m[2] : st, end = +m[3] * 60 + +m[4];
-  if (end > s.meta.duration + 0.5 || start < 0 || end - start < 5) { toast('That time is outside the song'); return; }
-  if (start < st - 0.5) { toast(`The start can't go back before ${fmtTime(st)} — re-add the song from Drive to undo`); return; }
-  const notes = s.meta.notes.filter(n => n.t >= start && n.t < end)
-    .map(n => (n.t + n.d > end ? { ...n, d: +(end - n.t).toFixed(3) } : n)).filter(n => n.d >= 0.08);
-  if (!notes.length) { toast('No singing left between those times'); return; }
-  s.meta = { ...s.meta, editedAt: Date.now(), fullDuration: s.meta.fullDuration ?? s.meta.duration,
-    start: start || undefined, duration: Math.min(end, s.meta.duration), notes, phrases: toPhrases(notes),
-    range: noteRange(notes), lyrics: (s.meta.lyrics || []).filter(l => l.t == null || (l.t >= start - 1 && l.t < end)) };
+  const start = m[1] != null ? +m[1] * 60 + +m[2] : st, end = Math.min(full, +m[3] * 60 + +m[4]);
+  if (+m[3] * 60 + +m[4] > full + 1 || start < 0 || end - start < 5) { toast('That time is outside the song'); return; }
+  const meta = applyClip(s.meta, start, end);
+  if (!meta) { toast('No singing between those times'); return; }
+  s.meta = meta;
   await db.putSong(s);
-  toast(`Song now plays ${fmtTime(start)} – ${fmtTime(end)} ✓`);
+  toast(meta.start || meta.duration < full ? `Song now plays ${fmtTime(start)} – ${fmtTime(end)} ✓` : 'Whole song again ✓');
   renderLibrary();
 }
+// ✂️ on the play screen: the whole song is shown with the part that doesn't play shaded. Slide to a
+// spot (swipe, ⏪ ⏩), then "Start here" / "End here" puts that end at the white line. Saved at once.
+async function clipView(on) {
+  if (!S) return;
+  await openSong(S.song.id, { whole: on, rate: S.rate, at: songTime() });
+}
+$('#btnClip').onclick = () => { if (S?.mode === 'song') clipView(!S.clip); };
+$('#clipDone').onclick = () => { if (S?.clip) clipView(false); };
+async function clipSet(a, b) {
+  if (!S?.clip) return;
+  const full = S.meta.duration;
+  a = +Math.max(0, a).toFixed(2); b = +Math.min(full, b).toFixed(2);
+  if (b - a < 5) { toast('Start and end need at least 5 seconds between them'); return; }
+  const song = await db.getSong(S.song.id), meta = applyClip(song.meta, a, b);
+  if (!meta) { toast('No singing between those times'); return; }
+  song.meta = meta; await db.putSong(song);
+  S.song = song; S.clip = { a, b };
+  clipShow();
+  toast(a < 0.05 && b > full - 0.05 ? 'Whole song ✓' : `Plays ${fmtTenth(a)} – ${fmtTenth(b)} ✓`);
+}
+function clipShow() {
+  const { a, b } = S.clip, full = S.meta.duration;
+  $('#clipInfo').textContent = a < 0.05 && b > full - 0.05 ? `Whole song plays (${fmtTime(full)})` : `Plays ${fmtTenth(a)} – ${fmtTenth(b)} of ${fmtTime(full)}`;
+}
+$('#clipStart').onclick = () => { if (S?.clip) clipSet(songTime(), S.clip.b); };
+$('#clipEnd').onclick = () => { if (S?.clip) clipSet(S.clip.a, songTime()); };
+$('#clipAll').onclick = () => { if (S?.clip) clipSet(0, S.meta.duration); };
 
 // ---------- export a song pack (e.g. after re-recording the melody) ----------
 // ⤓ exports the whole song with its edits, so it counts as saving them (user, 2026-11-24: "that
@@ -1938,7 +2012,7 @@ function releaseWake() { wake?.release().catch(() => {}); wake = null; }
 // ---------- boot ----------
 // (the Fire tablet app, user agent "PitchStarApp", carries its own files: no service worker there)
 if ('serviceWorker' in navigator && location.protocol === 'https:' && !navigator.userAgent.includes('PitchStarApp')) {
-  navigator.serviceWorker.register('sw.js?v=202612072109', { updateViaCache: 'none' });
+  navigator.serviceWorker.register('sw.js?v=202612072116', { updateViaCache: 'none' });
   // new version installed -> reload once, but never in the middle of a song
   const hadController = !!navigator.serviceWorker.controller;
   navigator.serviceWorker.addEventListener('controllerchange', () => {

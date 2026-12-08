@@ -36,7 +36,9 @@ Tools live in `%USERPROFILE%\PitchScoreGameTools` (Python env, ffmpeg, uv). Not 
 - Updating: a game change needs `publish.ps1` (web) AND `build_apk.py` (tablet), then install the new APK over the old one. The version code rises every minute.
 - Tablet setup: Play Store → update **Android System WebView** and install **Google Drive**. Turn on unknown sources (Settings → Security & Privacy). Open `PitchStar.apk` from Drive and install. Allow the mic. **Add songs** picks `.song` files from Drive.
 - Not in the app: Link Drive folder and ⤓ export (WebView has no folder access or downloads). Those are for the PC.
-- State on 2026-12-06: the APK in Drive is the 20261129-2020 build (version code 933480) and matches the website build 202611292020. Nothing in `app\` has changed since.
+- State on 2026-12-07: the APK in Drive is the 20261207-2109 build (version code 945049) and matches the website build 202612072109 (adds swipe-to-scroll on the play screen). Checked: the APK holds the new `app.js` and `style.css`.
+- Every build also copies the APK to `G:\My Drive\APKs\PitchStar.apk`, the folder for the kids' tablet APKs (user, 2026-12-07, asked whether every future build should copy there: "Always"). `build_apk.py` does both copies.
+- Swipe-to-scroll was tested in the PC preview with simulated touch events only (swipe left moved the song forward 1.05 s, swipe right moved it back; edit-mode panning still works). Not yet tried with a real finger on the phone or tablet.
 - Still unchecked (2026-12-06): slowed speed inside the tablet app (the user checked it on the website only); dragging 💨 Breathe markers with a finger (tested with a mouse); Breathe scoring with real singing; whether every device has re-added Prince Ali from Drive (lyrics, name "Prince Ali", no singer tags).
 - Works on the tablet (user, 2026-11-26: "You beautiful soul... worked first try!"). Amazon Kids / slowed speed (user, 2026-11-26: "Pitch seems intact on web version, app showed up in parental monitor so works great!"). Earlier open questions were: whether Amazon Kids lists sideloaded apps, and whether slowed speed keeps the pitch in Fire's WebView.
 
@@ -218,6 +220,7 @@ Best on the PC in Chrome/Edge (open the game URL), headphones on.
 4. **⤓ Export** saves the fixed `.song`. On PC, pick `G:\My Drive\PitchStar\Songs` (replace the old file). On the phone, remove the old copy and **Add songs** again.
 
 ## Trim a song (slow start and/or end)
+- IN PROGRESS (user, 2026-12-07: "I want the clipping feature where I can set the start and end time of a song. I want that to be dynamic so I can move it wherever I want at any given moment. Right now it seems to cut out the rest of the song instead of start, stop at certain moments only"). Goal: start and end become markers that can be moved either way at any time, in the app, without losing the rest of the song. Code written 2026-12-07 (`applyClip`, `clipView`, `#clipPanel`, `#btnClip` in `app\`; `clipV: 2` in ☁️ edit files and `merge_edits.py`); NOT yet tested or published at the time of this note.
 Start trim: user, 2026-11-23: "I would like the option to trim off slow starts from songs as well".
 - In the app: ✂️ on the song → type `start - end`, e.g. `0:27 - 3:18` (an end alone still works). The box says when the singing starts and suggests a start 3 s before it. The song then plays from the start; the card shows "0:27–3:18". The audio isn't cut, so a start can only move later. To undo, re-add the song from Drive. Export (⤓) to keep it in Drive.
 - On the PC: `tools\trim_song.py "<file.song>" 0:27-3:18` (or just `3:18`) trims the file itself. It cuts both audio tracks, shifts every note and lyric time so the song begins at 0, and records the cut in `trimmedStart`.

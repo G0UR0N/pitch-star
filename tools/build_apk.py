@@ -6,7 +6,8 @@ Toolchain (downloaded 2026-11-25): %USERPROFILE%\\PitchScoreGameTools\\android\\
 Inputs: android\\AndroidManifest.xml, android\\src\\..., the web game in app\\ (packed inside the APK).
 Signing key: PitchScoreGameTools\\android\\pitchstar.keystore (made on first run; KEEP IT: an update
 signed with another key will not install over the old app, and uninstalling erases her songs/scores).
-Output: PitchScoreGameTools\\android\\build\\PitchStar.apk, copied to G:\\My Drive\\PitchStar\\PitchStar.apk.
+Output: PitchScoreGameTools\\android\\build\\PitchStar.apk, copied to G:\\My Drive\\PitchStar\\PitchStar.apk
+and to G:\\My Drive\\APKs\\PitchStar.apk.
 Usage: build_apk.py      Log: tools\\build_apk.log
 """
 import os
@@ -81,9 +82,12 @@ def main():
     run(BT / "apksigner.bat", "sign", "--ks", KS, "--ks-pass", f"file:{KSPASS}", "--out", out, B / "aligned.apk")
     run(BT / "apksigner.bat", "verify", out)
     say(f"built {out.name} {build} (version code {code}), {out.stat().st_size / 1e6:.1f} MB")
-    if DRIVE.exists():
-        shutil.copy(out, DRIVE / "PitchStar.apk")
-        say(f"copied to {DRIVE / 'PitchStar.apk'}")
+    # Two copies: the PitchStar folder, and Drive's APKs folder for the kids' tablets (user, 2026-12-07,
+    # asked "Should every future build also copy the APK to G:\My Drive\APKs": "Always").
+    for d in (DRIVE, DRIVE.parent / "APKs"):
+        if d.exists():
+            shutil.copy(out, d / "PitchStar.apk")
+            say(f"copied to {d / 'PitchStar.apk'}")
     LOG.write_text("\n".join(log) + "\n", encoding="utf-8")
 
 

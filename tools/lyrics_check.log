@@ -1,21 +1,6 @@
-lyrics check 2026-11-24 01:23  (check only)
+lyrics check 2026-11-29 21:08  (fix)
 
-== jingle-bells-christmas-song-super-simple-songs.song  [vocal]
-   shipped: 49 lines (checked)  ->  verified: 49 lines, {'source': 'heard+published', 'published': 'Jingle Bells – Michael Bublé & The Puppini Sisters', 'agree': 1.0, 'unconfirmed': ['143.5 And I want her so pen slay'], 'lines': 49, 'heard': 252, 'coverage': 0.994, 'human': 1}
+== prince-ali-aladdin-jr.song  [vocal]
+   shipped: 0 lines (checked)  ->  verified: 0 lines, {'source': 'none', 'published': 'on-screen lyrics (video slides)', 'agree': 0.53, 'unconfirmed': ["23.1 Hey, clear the way, give me old bird's star!", '33.5 Lakeway, here we come, spring bells, bang the drops!', '38.5 Prince Ali, Babilis, Iliya, Bawah', "51.5 Rush out your Sunday's alarm", '59.5 Prince Ali, my ISP, Ali-A-Bal-Bal.', '75.6 To set the goose to their board.', "83.1 He's got 90, my wife, Persian,", "86.6 but he's got no monkeys.", "87.8 But the sea's a monkey.", '89.2 So do them, he charges, no bees.', '92.2 And the sword, he wraps them.', '98.5 He wraps the work for big dogs.', "100.3 He's big, boss, shirt, and hip there.", "102.1 He's got steam and boil, he's too oily.", "118.7 And I'll see Ali Abba!", "134.2 Grit 60 Elements, Lama's the Lord, His Bears and Lion, the Pras-Pan and more.", '139.6 His 40 Fakers, His Croots, His Bakers and Croods, and Marble on King.', '144.0 They play for print.', '159.3 Ba-da-da-da-da-da-da-da-da-da!'], 'lines': 0, 'heard': 303, 'slotFilled': 0, 'wordless': 14.8, 'coverage': 0.822, 'ask': [{'a': 23.1, 'b': 25.5, 'heard': "Hey, clear the way, give me old bird's star!", 'guess': 'Hey, clear the way in the old bazaar'}, {'a': 33.5, 'b': 36.1, 'heard': 'Lakeway, here we come, spring bells, bang the drops!', 'guess': 'Make way, here he comes, ring bells, bang the drums!'}, {'a': 38.5, 'b': 42.9, 'heard': 'Prince Ali, Babilis, Iliya, Bawah', 'guess': 'Prince Ali! Amorous he, Ali Ababwa'}, {'a': 59.5, 'b': 63.9, 'heard': 'Prince Ali, my ISP, Ali-A-Bal-Bal.', 'guess': 'Prince Ali, mighty is he, Ali Ababwa'}, {'a': 83.1, 'b': 94.9, 'heard': "He's got 90, my wife, Persian, but he's got no monkeys. But the sea's a monkey. So do them, he charges, no bees. And the sword, he wraps them.", 'guess': "(He's got the monkeys, let's see the monkeys)"}, {'a': 98.5, 'b': 105.3, 'heard': "He wraps the work for big dogs. He's big, boss, shirt, and hip there. He's got steam and boil, he's too oily.", 'guess': "He's got fans, he's got servants and flunkies"}, {'a': 118.7, 'b': 122.3, 'heard': "And I'll see Ali Abba!", 'guess': 'Prince Ali, fabulous he, Ali Ababwa'}, {'a': 134.2, 'b': 148.8, 'heard': "Grit 60 Elements, Lama's the Lord, His Bears and Lion, the Pras-Pan and more. His 40 Fakers, His Croots, His Bakers and Croods, and Marble on King. They play for print.", 'guess': 'With his forty fakirs, his cooks, his bakers'}, {'a': 159.2, 'b': 161.6, 'heard': 'Ba-da-da-da-da-da-da-da-da-da!', 'guess': 'ba ba ba bada!'}], 'reason': 'below 95% certainty; 9 rough part(s) need a human ear'}
    shipped lyrics match the verified ones
-         8.85  Dashing through the snow
-        11.45  In a one horse open sleigh
-        14.83  O'er the fields we go
-        16.19  Laughing all the way
-        18.75  Bells on bob tail ring
-        21.03  Making spirits bright
-
-== these-palace-walls-aladdin-jr-lyrics.song  [vocal]
-   shipped: 23 lines (checked)  ->  verified: 23 lines, {'source': 'heard+published', 'published': 'on-screen lyrics (video slides)', 'agree': 1.0, 'unconfirmed': [], 'lines': 23, 'heard': 158, 'coverage': 1.0}
-   shipped lyrics match the verified ones
-         3.36  Princess, the outside world might be overwhelming
-          6.1  for someone like you.
-         7.76  Oh, I think a little excursion would do her some good.
-        11.24  You do?
-         12.2  Sure, a taste of what's beyond these palace walls
-        15.18  could be just what a princess needs.
+   FIXED (backup: prince-ali-aladdin-jr.20261129-2108.song)

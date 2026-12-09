@@ -47,6 +47,12 @@ def run(*args):
 
 
 def main():
+    # Regression checks first (user, 2026-12-08, relayed: "I prefer that performance not slide (get
+    # forgotten)"): no APK is built while a thing the user asked for, or a fixed bug, is broken.
+    if subprocess.run([sys.executable, str(Path(__file__).with_name("regress.py"))]).returncode:
+        say("NOT built: regression checks failed (tools\\regress.log)")
+        LOG.write_text("\n".join(log) + "\n", encoding="utf-8")
+        sys.exit(1)
     if B.exists():
         shutil.rmtree(B)
     (B / "res" / "mipmap-xxxhdpi").mkdir(parents=True)

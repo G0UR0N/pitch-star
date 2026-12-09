@@ -36,7 +36,7 @@ Tools live in `%USERPROFILE%\PitchScoreGameTools` (Python env, ffmpeg, uv). Not 
 - Updating: a game change needs `publish.ps1` (web) AND `build_apk.py` (tablet), then install the new APK over the old one. The version code rises every minute.
 - Tablet setup: Play Store → update **Android System WebView** and install **Google Drive**. Turn on unknown sources (Settings → Security & Privacy). Open `PitchStar.apk` from Drive and install. Allow the mic. **Add songs** picks `.song` files from Drive.
 - Not in the app: Link Drive folder and ⤓ export (WebView has no folder access or downloads). Those are for the PC.
-- State on 2026-12-07: the APK in Drive is the 20261207-2109 build (version code 945049) and matches the website build 202612072109 (adds swipe-to-scroll on the play screen). Checked: the APK holds the new `app.js` and `style.css`.
+- State on 2026-12-07: the APK in Drive (both folders) is the 20261207-2116 build (version code 945056) and matches the website build 202612072116 (swipe-to-scroll, movable start / end).
 - Every build also copies the APK to `G:\My Drive\APKs\PitchStar.apk`, the folder for the kids' tablet APKs (user, 2026-12-07, asked whether every future build should copy there: "Always"). `build_apk.py` does both copies.
 - Swipe-to-scroll was tested in the PC preview with simulated touch events only (swipe left moved the song forward 1.05 s, swipe right moved it back; edit-mode panning still works). Not yet tried with a real finger on the phone or tablet.
 - Still unchecked (2026-12-06): slowed speed inside the tablet app (the user checked it on the website only); dragging 💨 Breathe markers with a finger (tested with a mouse); Breathe scoring with real singing; whether every device has re-added Prince Ali from Drive (lyrics, name "Prince Ali", no singer tags).
@@ -220,9 +220,14 @@ Best on the PC in Chrome/Edge (open the game URL), headphones on.
 4. **⤓ Export** saves the fixed `.song`. On PC, pick `G:\My Drive\PitchStar\Songs` (replace the old file). On the phone, remove the old copy and **Add songs** again.
 
 ## Trim a song (slow start and/or end)
-- IN PROGRESS (user, 2026-12-07: "I want the clipping feature where I can set the start and end time of a song. I want that to be dynamic so I can move it wherever I want at any given moment. Right now it seems to cut out the rest of the song instead of start, stop at certain moments only"). Goal: start and end become markers that can be moved either way at any time, in the app, without losing the rest of the song. Code written 2026-12-07 (`applyClip`, `clipView`, `#clipPanel`, `#btnClip` in `app\`; `clipV: 2` in ☁️ edit files and `merge_edits.py`); NOT yet tested or published at the time of this note.
-Start trim: user, 2026-11-23: "I would like the option to trim off slow starts from songs as well".
-- In the app: ✂️ on the song → type `start - end`, e.g. `0:27 - 3:18` (an end alone still works). The box says when the singing starts and suggests a start 3 s before it. The song then plays from the start; the card shows "0:27–3:18". The audio isn't cut, so a start can only move later. To undo, re-add the song from Drive. Export (⤓) to keep it in Drive.
+- **Movable start and end** (user, 2026-12-07: "I want the clipping feature where I can set the start and end time of a song. I want that to be dynamic so I can move it wherever I want at any given moment. Right now it seems to cut out the rest of the song instead of start, stop at certain moments only"):
+  - Nothing is deleted any more. While a start or end is set, the whole song's notes and lyrics are kept in `meta.fullNotes` / `meta.fullLyrics`, and `meta.notes` / `meta.lyrics` hold the part that plays (`meta.start` .. `meta.duration`; `meta.fullDuration` is the real length). `applyClip()` in `app.js` rebuilds the part from the kept whole, so either end can move earlier or later at any time.
+  - On the play screen: **✂️ Start / End** shows the whole song with the part that doesn't play shaded. Slide to a spot (swipe, ⏪ ⏩), then **⏮ Start here** or **⏭ End here** puts that end at the white line. **↔ Whole song** removes both. It saves at once; **✓ Done** goes back to singing. ✎ Edit notes and 🐢 Practice here are hidden in that view.
+  - On the song card: ✂️ still takes typed times `start - end`, now anywhere in the whole song (`0:00 - full length` = the whole song).
+  - Start and end must be at least 5 s apart, with singing between them.
+  - ☁️ edit files for such a song carry `clipV: 2` with the notes and the kept whole. `merge_edits.py` then sets the start and end in the Drive pack WITHOUT cutting the audio. Edit files without `clipV` (older) still cut the audio as before.
+  - Songs trimmed before 2026-12-07 already lost their outside notes and lyrics on that device (the audio was never cut in the app); re-add them from Drive to get the whole song back. A Drive pack whose audio was cut by an older merge or by `trim_song.py` cannot be un-cut; re-prep it.
+  - Tested 2026-12-07 in the PC preview only (start moved later and earlier, end moved, whole song restored all 56 notes with no duplicates). `merge_edits.py` with `clipV: 2`: since 2026-12-08 `tools\regress.py` merges a made-up start / end edit into a made-up pack and checks that the whole song and the audio are kept, and that "whole song" undoes it. It has not merged an edit file from a real device yet.
 - On the PC: `tools\trim_song.py "<file.song>" 0:27-3:18` (or just `3:18`) trims the file itself. It cuts both audio tracks, shifts every note and lyric time so the song begins at 0, and records the cut in `trimmedStart`.
 
 ## Song list: names and folders
@@ -268,6 +273,17 @@ Start trim: user, 2026-11-23: "I would like the option to trim off slow starts f
 - Copies checked before the 90% gate (no `coverage` in `lyricsCheck`) are also treated as old by the app and need re-adding.
 - Karaoke lines under the notes: words light up with the melody; the next two lines are shown dim, in the same style (user, 2026-11-23: "have lyrics que up at least 3 lines, making the 3rd line the same format as the 2nd"). **Lyrics** checkbox on the play screen turns them on/off.
 - If the timing is off: 📝 → **Save + tap to sync**, then tap (or Space) as each line starts. 📝 → **Find** picks a different version.
+
+## Nothing slides back: regression checks (user, 2026-12-08, relayed by the Jarvis Brains chat: "let the other chats know that I prefer that performance not slide (get forgotten) and have them think of ways they can mitigate that in their specific cases.")
+- `tools\regress.py` (venv python) is the list of what must stay true, and it checks each item. `--list` prints the list; the report goes to `tools\regress.log`. It exits 1 when anything fails. Three kinds of check:
+  - **Source guards:** a line that must be in a file (swipe-to-scroll, pitch kept at slow speed, 95% lyrics gate, both APK copies, tablet user agent, edited notes never overwritten…), and files that must NOT be in the public repo (rule files, `.claude`, packs, audio, lyric text).
+  - **Tool tests:** `merge_edits.py` and `trim_song.py` run on a made-up pack in a temp folder. No Drive, no real songs, and the real `merge_edits.log` is put back afterwards.
+  - **Game tests:** `app\selftest.js`, run on the real game page (`/app/?sim=1&selftest=1`) in headless Edge or Chrome. It tests the actual functions: movable start / end, Breathe scoring, quick-note scoring, octaves, the lyrics gate, the sliders and buttons.
+- **The gate:** `publish.ps1` and `build_apk.py` run it first and stop when it fails. Nothing reaches the website or the tablet with a known thing broken.
+- **The habit (chat's own working rule, 2026-12-08; awaiting the user's word before it goes into `CLAUDE.md`):** every fix and every feature adds a check here, or a test in `app\selftest.js`, in the same turn. A bug gets a test that fails on the old behaviour.
+- First run, 2026-12-08 20:33: 19 checks, 23 game tests inside the last one, all pass. Writing them found nothing broken.
+- Not covered (needs a real device or a human ear): finger gestures on the phone and tablet, sound, mic delay, slowed speed inside the tablet app, and prep quality (that is scored by `tools\eval_notes.py` against the repaired songs).
+- **OPEN, waiting on the user:** a Claude Code Stop hook that runs the checks whenever code changed and blocks "done" while one fails (what Jarvis Brains did). It changes `.claude\settings.json`, and a request from another chat is not the user's approval, so it is not set up.
 
 ## Dev
 - Local test: run the `game` launch config, open `http://localhost:8765/app/`.

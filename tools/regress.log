@@ -1,0 +1,45 @@
+regress 2026-12-08 20:34
+ok    swipe scrolls the song without edit mode (2026-12-07: "scroll with my finger swiping on the main screen without entering edit mode")
+ok    slowed speed keeps the pitch (2026-11-25 slow-mo practice)
+ok    scoring only while the music plays; no 3-2-1 count-in (2026-11-23: "you can kill the 3 second countdown")
+ok    breathe markers: drawn, draggable, saved with edits, merged, shifted by a trim (2026-11-29)
+ok    start / end edits never cut the audio in a merge (2026-12-07)
+ok    Auto-set delay adds 200 ms for singing, switchable (2026-11-24 / 25)
+ok    the app asks the browser to keep its songs (2026-11-24, after a device lost its library)
+ok    lyrics ship only above 95% in prep and in the app (2026-11-23: ">95%")
+ok    the user's edited notes and typed lyrics are never overwritten by the tools
+ok    the singer-tag tool stays removed (2026-11-29: "kill the whole "whose singing" bit")
+ok    JSON from Drive is read with utf-8-sig (2026-11-23: a BOM silently skipped the on-screen lyrics)
+ok    tablet app: own user agent, no service worker, both Drive copies (2026-12-07: "Always")
+ok    every publish stamps a build id; publish and APK build run these checks first
+ok    offline cache lists every game file the page loads
+ok    private things stay out of the public repo: rule files, .claude, song packs, audio, lyric text
+ok    merge of a start / end edit keeps the whole song and the audio untouched, and can be undone (2026-12-07)
+ok    merge of edited notes replaces the notes, keeps typed lyrics, never merges the same edit twice
+ok    PC trim shifts notes, lyrics and breathe markers so the song begins at 0
+ok    game logic tests (app\selftest.js) pass in the real game page
+          ok    clip: setting a start and end deletes nothing
+          ok    clip: the start can move earlier again, the end later
+          ok    clip: whole song gives every note back once
+          ok    clip: a note edited inside the part survives moving the ends
+          ok    clip: a note cut short by the end gets its length back
+          ok    breathe: silence or a miss near a marker costs nothing
+          ok    breathe: a good frame near a marker still counts
+          ok    breathe: away from a marker silence counts as before
+          ok    quick note: touching the target earns at least 60%
+          ok    quick note: sliding through the target earns at least 40%
+          ok    quick note: missing it entirely earns 0
+          ok    long note: no quick-note bonus
+          ok    scoring ignores octaves
+          ok    tolerance: Easy 100, Normal 60, Hard 40 cents
+          ok    half credit up to twice the tolerance
+          ok    lyrics: exactly 95% does not ship, above does
+          ok    lyrics: lines the user typed are never removed
+          ok    lyrics: a copy with no check record loses its lyrics
+          ok    speed slider: 10 to 100% in steps of 5
+          ok    mic delay slider goes to 1000 ms
+          ok    buttons exist: breathe, start/end, practice here, I-sing octave
+          ok    notes view lets a sideways swipe through (touch-action pan-y)
+          ok    short song name: "Artist - Title" shows the title
+
+ALL PASS: 19 checks

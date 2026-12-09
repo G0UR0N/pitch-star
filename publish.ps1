@@ -5,6 +5,12 @@ $git = 'C:\Program Files\Git\cmd\git.exe'
 $gh = 'C:\Program Files\GitHub CLI\gh.exe'
 $repo = 'pitch-star'
 
+# Regression checks first (user, 2026-12-08, relayed: "I prefer that performance not slide (get forgotten)"):
+# nothing is published while a thing the user asked for, or a fixed bug, is broken. Report: tools\regress.log
+$py = "$HOME\PitchScoreGameTools\venv\Scripts\python.exe"
+& $py "$PSScriptRoot\tools\regress.py"
+if ($LASTEXITCODE -ne 0) { Write-Host 'NOT published: regression checks failed (see above, or tools\regress.log).' -ForegroundColor Red; exit 1 }
+
 & $gh auth status 2>$null | Out-Null
 if ($LASTEXITCODE -ne 0) {
     $env:GH_CONFIG_DIR = "$HOME\PitchScoreGameTools\gh"

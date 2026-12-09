@@ -1,8 +1,8 @@
 // ?v= stamps are rewritten by publish.ps1 so every publish loads fresh files past GitHub's CDN cache
-import { readZip, writeZip } from './zip.js?v=202612072116';
-import * as db from './db.js?v=202612072116';
-import { detectPitch } from './pitch.js?v=202612072116';
-import { framesToNotes, placeOctave, toPhrases, noteRange } from './melody.js?v=202612072116';
+import { readZip, writeZip } from './zip.js?v=202612082035';
+import * as db from './db.js?v=202612082035';
+import { detectPitch } from './pitch.js?v=202612082035';
+import { framesToNotes, placeOctave, toPhrases, noteRange } from './melody.js?v=202612082035';
 
 const $ = s => document.querySelector(s);
 const NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
@@ -2012,7 +2012,7 @@ function releaseWake() { wake?.release().catch(() => {}); wake = null; }
 // ---------- boot ----------
 // (the Fire tablet app, user agent "PitchStarApp", carries its own files: no service worker there)
 if ('serviceWorker' in navigator && location.protocol === 'https:' && !navigator.userAgent.includes('PitchStarApp')) {
-  navigator.serviceWorker.register('sw.js?v=202612072116', { updateViaCache: 'none' });
+  navigator.serviceWorker.register('sw.js?v=202612082035', { updateViaCache: 'none' });
   // new version installed -> reload once, but never in the middle of a song
   const hadController = !!navigator.serviceWorker.controller;
   navigator.serviceWorker.addEventListener('controllerchange', () => {
@@ -2053,3 +2053,13 @@ async function cleanOldLyrics() {
   }
   renderLibrary();
 })();
+
+// ?selftest: logic tests that pin down what the user asked for and the bugs that were fixed (user,
+// 2026-12-08, relayed: "I prefer that performance not slide (get forgotten)"). tools\regress.py opens
+// this page in a headless browser before every publish and APK build. Tests live in selftest.js.
+if (params.has('selftest')) {
+  import('./selftest.js').then(m => m.run({
+    applyClip, scoreFrame, noteScore, resetStats, foldCents, dropUnverified, autoName, settings, TOL,
+    setS: v => { S = v; }, getS: () => S,
+  })).catch(e => { document.title = 'SELFTEST FAIL ' + e.message; });
+}
